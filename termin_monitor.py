@@ -27,6 +27,7 @@ BASE = "https://termine.kreislippe.de/m/kreis-lippe/extern/calendar/"
 UID = "7bdbdedb-fa7a-486d-b21e-df828fcee7bf"
 SERVICE = "911f3af9-d35e-40db-b5ac-bc50e94c538a"
 SERVICE_NAME = "Umtausch ausländischer Führerscheine"
+LOCATION = ("Führerscheinstelle Detmold", "Felix-Fechenbach-Straße 5", "32756 Detmold")
 BOOK_URL = f"{BASE}?uid={UID}&lang=de"
 STATE = Path(__file__).with_name("state.txt")
 UNKNOWN_LIMIT = 3  # стільки «незрозуміло» поспіль — і лист лише собі
@@ -60,6 +61,9 @@ def parse(page):
     if not (step and step.group(1) == "search_results" and summary
             and SERVICE_NAME in html.unescape(summary.group(1))):
         return "unknown", {}  # не та сторінка або послугу не зараховано — довіряти не можна
+    locations = re.findall(r'data-testid="location-name-\d+">(.*?)</p>', page, re.S)
+    if len(locations) != 1 or not all(part in html.unescape(locations[0]) for part in LOCATION):
+        return "unknown", {}  # інша адреса або кілька локацій — терміни можуть бути не в Detmold
     slots = {d: [] for d in re.findall(r"showTimeSlots\('(\d{4}-\d\d-\d\d)'\)", page)}
     for d, t in re.findall(r'data-slot-from="(\d{4}-\d\d-\d\d)T(\d\d:\d\d)', page):
         slots.setdefault(d, [])

@@ -24,6 +24,12 @@ assert slots["2026-12-18"][:2] == ["07:30", "10:20"], slots
 assert "• Пт 18.12.2026: 07:30, 10:20" in letter(slots)[1]
 # Та сама сторінка, але без підтвердженої послуги — не віримо.
 assert parse(read("slots_other_service.html"))[0] == "unknown"
+# Адреса: лише Führerscheinstelle Detmold, Felix-Fechenbach-Straße 5, 32756 Detmold, і лише одна локація.
+assert parse(page.replace("Felix-Fechenbach-Straße 5", "Am Markt 1"))[0] == "unknown"
+assert parse(page.replace("32756 Detmold", "32657 Lemgo"))[0] == "unknown"
+second = '<li class="summary_container location"><p data-testid="location-name-2">Führerscheinstelle Lemgo</p></li>'
+assert parse(page.replace('<li class="summary_container location"', second + '<li class="summary_container location"', 1))[0] == "unknown"
+assert parse(read("none.html").replace("32756 Detmold", "32657 Lemgo"))[0] == "unknown"
 
 # Стан. Прогін послідовності перевірок; година 6 UTC — без щоденного листа.
 def run(seq, state=None):

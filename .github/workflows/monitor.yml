@@ -1,0 +1,41 @@
+name: termin-monitor
+
+on:
+  schedule:
+    - cron: "*/8 * * * *"   # GitHub часто запускає із запізненням: реально раз на 8–15 хв
+  workflow_dispatch:
+    inputs:
+      test_mail:
+        description: "Тестовий лист замість перевірки сайту: me — лише собі, all — отримувачу з копією собі"
+        type: choice
+        options: ["no", "me", "all"]
+        default: "no"
+
+permissions:
+  contents: write   # щоб зберегти state.txt
+
+concurrency: monitor   # ніколи двох перевірок одночасно
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main   # свіжий стан, а не знімок на момент постановки в чергу
+
+      - run: python3 test_monitor.py
+
+      - run: python3 termin_monitor.py ${{ inputs.test_mail == 'me' && '--test-mail' || inputs.test_mail == 'all' && '--test-mail --to-all' || '' }}
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+
+      - name: save state
+        run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add state.txt
+          git diff --cached --quiet || { git commit -m "state" && git push; }

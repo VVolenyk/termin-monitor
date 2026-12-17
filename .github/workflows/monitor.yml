@@ -1,14 +1,18 @@
 name: termin-monitor
 
 on:
+  # Основний запуск — cron-job.org кожні 8 хв через API (workflow_dispatch з обмеженим токеном),
+  # бо розклад GitHub для нових репозиторіїв у 2026 запізнюється на години або мовчить.
+  # Цей розклад — лише запасний, раз на годину.
   schedule:
-    - cron: "*/8 * * * *"   # GitHub часто запускає із запізненням: реально раз на 8–15 хв
+    - cron: "23 * * * *"
   workflow_dispatch:
     inputs:
       test_mail:
-        description: "Тестовий лист замість перевірки сайту: me — лише собі, all — отримувачу з копією собі"
+        # ponytail: варіанту «отримувачу» тут свідомо немає — токен будильника не має змоги слати листи отримувачу
+        description: "me — тестовий лист собі замість перевірки сайту"
         type: choice
-        options: ["no", "me", "all"]
+        options: ["no", "me"]
         default: "no"
 
 permissions:
@@ -27,7 +31,7 @@ jobs:
 
       - run: python3 test_monitor.py
 
-      - run: python3 termin_monitor.py ${{ inputs.test_mail == 'me' && '--test-mail' || inputs.test_mail == 'all' && '--test-mail --to-all' || '' }}
+      - run: python3 termin_monitor.py ${{ inputs.test_mail == 'me' && '--test-mail' || '' }}
         env:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
